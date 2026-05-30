@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="PharmaSys"/>
+<meta name="theme-color" content="#1877f2"/>
+<title>PharmaSys</title>
+<link rel="manifest" href="data:application/json,{&quot;name&quot;:&quot;PharmaSys&quot;,&quot;short_name&quot;:&quot;PharmaSys&quot;,&quot;start_url&quot;:&quot;/&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;%23ffffff&quot;,&quot;theme_color&quot;:&quot;%231877f2&quot;}"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;900&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body,#app{height:100%;font-family:'Cairo',sans-serif;direction:rtl;background:#f0f2f5;color:#1c1e21;font-size:15px}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:#ccc;border-radius:3px}
+input,select,textarea{background:#f5f6f7;border:1.5px solid #dde1e7;color:#1c1e21;border-radius:8px;padding:10px 14px;font-family:'Cairo',sans-serif;font-size:14px;width:100%;outline:none;transition:.18s}
+input:focus,select:focus{border-color:#1877f2;background:#fff;box-shadow:0 0 0 3px #1877f222}
+button{font-family:'Cairo',sans-serif;cursor:pointer;border:none;transition:all .15s;outline:none}
+button:active{transform:scale(.97)}
+a{text-decoration:none;color:inherit}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fade{animation:fadeUp .25s ease forwards}
+.spin{animation:spin .8s linear infinite;display:inline-block}
+.topbar{position:fixed;top:0;right:0;left:0;height:56px;background:#1877f2;display:flex;align-items:center;padding:0 14px;gap:12px;box-shadow:0 2px 8px #1877f230;z-index:1000}
+.page{padding-top:56px;min-height:100vh}
+.content{max-width:900px;margin:0 auto;padding:20px 14px;display:flex;flex-direction:column;gap:18px}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 4px #00000012;border:1px solid #dde1e7;padding:18px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.stat{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 4px #00000012;border:1px solid #dde1e7}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 20px;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;border:none}
+.btn-primary{background:#1877f2;color:#fff}
+.btn-green{background:#42b72a;color:#fff}
+.btn-red{background:#fa3e3e;color:#fff}
+.btn-ghost{background:transparent;border:1.5px solid #dde1e7;color:#65676b}
+.btn-full{width:100%}
+.btn-lg{padding:13px 24px;font-size:16px}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.modal-bg{position:fixed;inset:0;background:#0007;z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;box-shadow:0 8px 40px #0003}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #dde1e7}
+.modal-body{padding:20px;display:flex;flex-direction:column;gap:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;font-weight:600;color:#65676b}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sidebar{position:fixed;top:56px;right:0;bottom:0;width:260px;background:#fff;border-left:1px solid #dde1e7;overflow-y:auto;z-index:950;transition:transform .22s cubic-bezier(.4,0,.2,1);padding:10px 0 80px}
+.sidebar.closed{transform:translateX(100%)}
+.overlay{position:fixed;inset:0;background:#0004;z-index:900}
+.sidebar-item{width:100%;display:flex;align-items:center;gap:12px;padding:11px 18px;background:transparent;color:#1c1e21;font-weight:500;font-size:14px;border:none;border-right:3px solid transparent;border-radius:0 8px 8px 0;text-align:right;cursor:pointer;transition:.15s}
+.sidebar-item.active{background:#e7f3ff;color:#1877f2;font-weight:700;border-right-color:#1877f2}
+.sidebar-group{font-size:11px;font-weight:700;color:#b0b3b8;padding:8px 18px 4px;letter-spacing:1px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:right;padding:11px 14px;color:#65676b;font-weight:700;font-size:13px;background:#f8f9fa;border-bottom:1px solid #dde1e7;white-space:nowrap}
+td{padding:11px 14px;border-bottom:1px solid #f0f2f5}
+.wa-btn{background:#25d36615;color:#25d366;padding:6px 12px;border-radius:7px;font-size:12px;font-weight:700;border:1px solid #25d36630;cursor:pointer;text-decoration:none;display:inline-block}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1c1e21;color:#fff;padding:12px 24px;border-radius:12px;font-size:14px;font-weight:600;z-index:9999;animation:fadeUp .3s ease}
+.loader{display:flex;align-items:center;justify-content:center;padding:40px;color:#65676b;gap:10px;font-size:15px}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}.stat-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const SUPA_URL = "https://ydhsdnvkdkhyyzgmkhcj.supabase.co";
+const SUPA_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkaHNkbnZrZGtoeXl6Z21raGNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAxNTczMzAsImV4cCI6MjA5NTczMzMzMH0.Br1EY6Ru9pGAvisQDR216xSIPmY9nK4fZ0JTKKrnjDA";
+const sb = supabase.createClient(SUPA_URL, SUPA_KEY);
+
+// ── Helpers ──
+const $ = id => document.getElementById(id);
+const DAYS=["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const fmt=n=>(n||0).toLocaleString("ar-IQ")+" د.ع";
+const todayStr=()=>new Date().toISOString().split("T")[0];
+const nowISO=()=>new Date().toISOString();
+const fmtDT=iso=>{if(!iso)return"—";const d=new Date(iso);return`${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} — ${d.getHours().toString().padStart(2,"0")}:${d.getMinutes().toString().padStart(2,"0")}`;};
+const fmtDate=iso=>{if(!iso)return"—";const d=new Date(iso.includes("T")?iso:iso+"T00:00:00");return`${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;};
+const fmtTime=iso=>{if(!iso)return"—";const d=new Date(iso);return`${d.getHours().toString().padStart(2,"0")}:${d.getMinutes().toString().padStart(2,"0")}`;};
+const calcDist=(la1,lo1,la2,lo2)=>{const R=6371e3,φ1=la1*Math.PI/180,φ2=la2*Math.PI/180,Δφ=(la2-la1)*Math.PI/180,Δλ=(lo2-lo1)*Math.PI/180;return R*2*Math.atan2(Math.sqrt(Math.sin(Δφ/2)**2+Math.cos(φ1)*Math.cos(φ2)*Math.sin(Δλ/2)**2),Math.sqrt(1-(Math.sin(Δφ/2)**2+Math.cos(φ1)*Math.cos(φ2)*Math.sin(Δλ/2)**2)));};
+
+let toastTimer;
+function toast(msg,ok=true){
+  document.querySelectorAll(".toast").forEach(t=>t.remove());
+  const d=document.createElement("div");
+  d.className="toast";d.style.background=ok?"#42b72a":"#fa3e3e";
+  d.textContent=msg;document.body.appendChild(d);
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>d.remove(),3000);
+}
+
+function loading(container){
+  container.innerHTML=`<div class="loader"><span class="spin">⏳</span> جاري التحميل...</div>`;
+}
+
+// ── State ──
+let currentUser=null, sidebarOpen=false;
+let clockInterval=null;
+
+// ── DB ──
+const DB={
+  async get(table,query=""){
+    const {data,error}=await sb.from(table).select("*"+query);
+    if(error){console.error(error);return[];}
+    return data||[];
+  },
+  async insert(table,row){
+    const {data,error}=await sb.from(table).insert(row).select();
+    if(error){console.error(error);toast("خطأ في الحفظ",false);return null;}
+    return data?.[0];
+  },
+  async update(table,id,row){
+    const {data,error}=await sb.from(table).update(row).eq("id",id).select();
+    if(error){console.error(error);toast("خطأ في التحديث",false);return null;}
+    return data?.[0];
+  },
+  async delete(table,id){
+    const {error}=await sb.from(table).delete().eq("id",id);
+    if(error){console.error(error);toast("خطأ في الحذف",false);return false;}
+    return true;
+  },
+  async find(table,col,val){
+    const {data,error}=await sb.from(table).select("*").eq(col,val);
+    if(error)return[];return data||[];
+  }
+};
+
+// ── Clock ──
+function startClock(){
+  clockInterval && clearInterval(clockInterval);
+  const el=$("topbar-time");
+  if(!el)return;
+  const tick=()=>{
+    const d=new Date();
+    if(el) el.textContent=`${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} — ${d.getHours().toString().padStart(2,"0")}:${d.getMinutes().toString().padStart(2,"0")}:${d.getSeconds().toString().padStart(2,"0")}`;
+  };
+  tick(); clockInterval=setInterval(tick,1000);
+}
+
+// ── Render helpers ──
+function renderStat(label,value,icon,color="#1877f2",sub=""){
+  return `<div class="stat"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+    <div style="width:38px;height:38px;border-radius:9px;background:${color}18;display:flex;align-items:center;justify-content:center;font-size:18px">${icon}</div>
+    <span style="color:#65676b;font-size:13px">${label}</span></div>
+    <div style="color:${color};font-size:21px;font-weight:900">${value}</div>
+    ${sub?`<div style="color:#65676b;font-size:12px;margin-top:3px">${sub}</div>`:""}
+  </div>`;
+}
+
+function renderBadge(text,color){
+  return `<span class="badge" style="background:${color}18;color:${color}">${text}</span>`;
+}
+
+function modal(title,bodyHTML,onClose){
+  const bg=document.createElement("div");
+  bg.className="modal-bg";
+  bg.innerHTML=`<div class="modal fade">
+    <div class="modal-head">
+      <h3 style="font-size:17px;font-weight:700">${title}</h3>
+      <button id="modal-close" style="background:#f0f2f5;color:#65676b;width:32px;height:32px;border-radius:50%;font-size:18px;display:flex;align-items:center;justify-content:center">✕</button>
+    </div>
+    <div class="modal-body">${bodyHTML}</div>
+  </div>`;
+  document.body.appendChild(bg);
+  const close=()=>{bg.remove();onClose&&onClose();};
+  bg.querySelector("#modal-close").onclick=close;
+  bg.onclick=e=>{if(e.target===bg)close();};
+  return {el:bg,close};
+}
+
+// ── App Shell ──
+function renderShell(){
+  const ownerGroups=[
+    {label:"الرئيسية",items:[{id:"dashboard",label:"لوحة التحكم",icon:"📊"}]},
+    {label:"الموارد البشرية",items:[{id:"employees",label:"الموظفون",icon:"👥"},{id:"attendance",label:"الحضور والانصراف",icon:"⏱"}]},
+    {label:"المالية",items:[{id:"finance",label:"الواردات والمصاريف",icon:"💰"}]},
+    {label:"المخزون",items:[{id:"companies",label:"الشركات والمندوبون",icon:"🏢"},{id:"medicines",label:"المواد الدوائية",icon:"💊"},{id:"pdfs",label:"ملفات PDF",icon:"📄"}]},
+  ];
+  const empGroups=[
+    {label:"العمل",items:[{id:"checkin",label:"تسجيل الحضور",icon:"📍"},{id:"mysalary",label:"راتبي وساعاتي",icon:"💵"}]},
+    {label:"البحث",items:[{id:"search",label:"بحث المواد",icon:"🔍"}]},
+  ];
+  const groups=currentUser.role==="owner"?ownerGroups:empGroups;
+  const defaultTab=currentUser.role==="owner"?"dashboard":"checkin";
+
+  document.getElementById("app").innerHTML=`
+    <!-- Topbar -->
+    <div class="topbar">
+      <button id="menu-btn" style="background:rgba(255,255,255,.15);color:#fff;width:36px;height:36px;border-radius:8px;font-size:18px;display:flex;align-items:center;justify-content:center">☰</button>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:20px">💊</span>
+        <span style="color:#fff;font-weight:900;font-size:17px">PharmaSys</span>
+      </div>
+      <div style="flex:1;text-align:center;overflow:hidden">
+        <span id="topbar-time" style="color:rgba(255,255,255,.9);font-size:12px;white-space:nowrap"></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+        <div style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:17px">${currentUser.avatar||"👤"}</div>
+      </div>
+    </div>
+
+    <!-- Sidebar overlay -->
+    <div id="sidebar-overlay" class="overlay" style="display:none" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <div id="sidebar" class="sidebar closed">
+      <div style="padding:14px 16px 12px;border-bottom:1px solid #dde1e7;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="width:46px;height:46px;border-radius:50%;background:#1877f218;display:flex;align-items:center;justify-content:center;font-size:24px">${currentUser.avatar||"👤"}</div>
+          <div>
+            <div style="font-weight:700;font-size:15px;margin-bottom:4px">${currentUser.name}</div>
+            ${renderBadge(currentUser.role==="owner"?"👑 صاحب الصيدلية":"💼 موظف",currentUser.role==="owner"?"#f7a800":"#1877f2")}
+          </div>
+        </div>
+      </div>
+      ${groups.map(g=>`
+        <div class="sidebar-group">${g.label}</div>
+        ${g.items.map(item=>`
+          <button class="sidebar-item" data-page="${item.id}" onclick="navigateTo('${item.id}')">
+            <span style="font-size:18px;width:24px;text-align:center">${item.icon}</span>${item.label}
+          </button>
+        `).join("")}
+      `).join("")}
+      <div style="padding:12px 14px;border-top:1px solid #dde1e7;margin-top:8px">
+        <button onclick="logout()" style="width:100%;display:flex;align-items:center;gap:12px;padding:11px 14px;background:#fa3e3e0f;color:#fa3e3e;font-weight:700;font-size:14px;border-radius:8px;border:none;cursor:pointer">
+          <span style="font-size:18px">🚪</span>تسجيل الخروج
+        </button>
+      </div>
+    </div>
+
+    <!-- Page content -->
+    <div class="page"><div id="page-content" class="content"></div></div>
+  `;
+
+  startClock();
+  $("menu-btn").onclick=toggleSidebar;
+  navigateTo(defaultTab);
+}
+
+function toggleSidebar(){
+  sidebarOpen=!sidebarOpen;
+  const sb=$("sidebar"),ov=$("sidebar-overlay");
+  if(sidebarOpen){sb.classList.remove("closed");ov.style.display="block";}
+  else{sb.classList.add("closed");ov.style.display="none";}
+  $("menu-btn").textContent=sidebarOpen?"✕":"☰";
+}
+
+function closeSidebar(){sidebarOpen=true;toggleSidebar();}
+
+function navigateTo(page){
+  closeSidebar();
+  document.querySelectorAll(".sidebar-item").forEach(b=>{
+    b.classList.toggle("active",b.dataset.page===page);
+  });
+  const el=$("page-content");
+  loading(el);
+  pages[page] && pages[page](el);
+}
+
+function logout(){
+  currentUser=null;
+  clearInterval(clockInterval);
+  renderLogin();
+}
+
+// ── Pages ──
+const pages={};
+
+// DASHBOARD
+pages.dashboard=async function(el){
+  const [revenues,expenses,users,attendance,medicines,companies]=await Promise.all([
+    DB.get("revenues"),DB.get("expenses"),DB.get("users"),
+    DB.get("attendance"),DB.get("medicines"),DB.get("companies")
+  ]);
+  const employees=users.filter(u=>u.role==="employee");
+  const td=todayStr();
+  const mKey=new Date().toISOString().slice(0,7);
+  const todayR=revenues.filter(r=>r.date===td).reduce((s,r)=>s+r.amount,0);
+  const todayE=expenses.filter(e=>e.date===td).reduce((s,e)=>s+e.amount,0);
+  const monthR=revenues.filter(r=>r.date?.startsWith(mKey)).reduce((s,r)=>s+r.amount,0);
+  const monthE=expenses.filter(e=>e.date?.startsWith(mKey)).reduce((s,e)=>s+e.amount,0);
+  const present=attendance.filter(a=>a.date===td&&a.check_in&&!a.check_out).length;
+
+  const recent=[
+    ...revenues.slice(-5).map(r=>({...r,type:"rev"})),
+    ...expenses.slice(-5).map(e=>({...e,type:"exp"}))
+  ].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,8);
+
+  el.innerHTML=`<div class="fade">
+    <div><h2 style="font-size:21px;font-weight:900">📊 لوحة التحكم</h2><p style="color:#65676b;font-size:13px;margin-top:2px">${fmtDate(td)}</p></div>
+    <div class="stat-grid">
+      ${renderStat("واردات اليوم",fmt(todayR),"📈","#42b72a",`صافي: ${fmt(todayR-todayE)}`)}
+      ${renderStat("مصاريف اليوم",fmt(todayE),"📉","#fa3e3e")}
+      ${renderStat("واردات الشهر",fmt(monthR),"💹","#1877f2",`مصاريف: ${fmt(monthE)}`)}
+      ${renderStat("حضور اليوم",`${present}/${employees.length}`,"👥","#f7a800","موظف حاضر")}
+      ${renderStat("المواد",medicines.length,"💊","#1877f2","مادة مسجلة")}
+      ${renderStat("الشركات",companies.length,"🏢","#f7a800","")}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div class="card">
+        <h3 style="font-size:15px;font-weight:700;margin-bottom:14px">📋 آخر الحركات</h3>
+        ${recent.length===0?`<p style="color:#65676b;font-size:13px">لا توجد حركات</p>`:
+          recent.map(item=>`
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f0f2f5">
+              <div>
+                <div style="font-size:14px;font-weight:600">${item.type==="rev"?(item.notes||"وارد"):item.reason}</div>
+                <div style="color:#65676b;font-size:12px;margin-top:1px">${fmtDT(item.created_at)}</div>
+              </div>
+              <span style="font-weight:800;color:${item.type==="rev"?"#42b72a":"#fa3e3e"};font-size:15px">${item.type==="rev"?"+":"−"}${fmt(item.amount)}</span>
+            </div>`).join("")
+        }
+      </div>
+      <div class="card">
+        <h3 style="font-size:15px;font-weight:700;margin-bottom:14px">⏱ حضور اليوم</h3>
+        ${employees.map(emp=>{
+          const rec=attendance.find(a=>a.emp_id===emp.id&&a.date===td);
+          return `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f0f2f5">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:20px">${emp.avatar||"👤"}</span>
+              <div>
+                <div style="font-size:14px;font-weight:600">${emp.name}</div>
+                ${rec?.check_in?`<div style="color:#65676b;font-size:12px">دخول ${fmtTime(rec.check_in)}</div>`:""}
+              </div>
+            </div>
+            ${renderBadge(rec?.check_in&&!rec?.check_out?"✅ حاضر":rec?.check_out?"🏠 غادر":"❌ غائب",rec?.check_in&&!rec?.check_out?"#42b72a":rec?.check_out?"#f7a800":"#fa3e3e")}
+          </div>`;
+        }).join("")}
+        ${employees.length===0?`<p style="color:#65676b;font-size:13px">لا يوجد موظفون</p>`:""}
+      </div>
+    </div>
+  </div>`;
+};
+
+// EMPLOYEES
+pages.employees=async function(el){
+  const render=async()=>{
+    const users=await DB.get("users");
+    const employees=users.filter(u=>u.role==="employee");
+    el.innerHTML=`<div class="fade">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><h2 style="font-size:21px;font-weight:900">👥 الموظفون</h2><p style="color:#65676b;font-size:13px">${employees.length} موظف</p></div>
+        <button class="btn btn-primary" id="add-emp-btn">+ إضافة موظف</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px">
+        ${employees.map(emp=>`
+          <div class="card" style="display:flex;gap:14px">
+            <div style="width:52px;height:52px;border-radius:50%;background:#1877f218;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0">${emp.avatar||"👤"}</div>
+            <div style="flex:1">
+              <div style="font-weight:700;font-size:16px;margin-bottom:3px">${emp.name}</div>
+              <div style="color:#65676b;font-size:13px;margin-bottom:2px">@${emp.username} · 📞 ${emp.phone||"—"}</div>
+              <div style="color:#65676b;font-size:13px;margin-bottom:10px">⏱ ${emp.work_hours}س/يوم · 💵 ${fmt(emp.hourly_rate)}/ساعة</div>
+              <div style="display:flex;gap:8px">
+                ${renderBadge("✅ نشط","#42b72a")}
+                <button onclick="deleteEmp(${emp.id})" style="background:#fa3e3e15;color:#fa3e3e;padding:4px 12px;border-radius:6px;font-size:12px;font-weight:700;border:none;cursor:pointer">🗑 حذف</button>
+              </div>
+            </div>
+          </div>`).join("")}
+        ${employees.length===0?`<p style="color:#65676b">لا يوجد موظفون بعد</p>`:""}
+      </div>
+    </div>`;
+    $("add-emp-btn").onclick=()=>showAddEmpModal(render);
+  };
+  await render();
+};
+
+window.deleteEmp=async function(id){
+  if(!confirm("هل تريد حذف هذا الموظف؟"))return;
+  await DB.delete("users",id);
+  toast("تم حذف الموظف");
+  pages.employees($("page-content"));
+};
+
+function showAddEmpModal(onDone){
+  const avatars=["👨","👩","👨‍⚕️","👩‍⚕️","👨‍💼","👩‍💼"];
+  let selAvatar="👨";
+  const {el,close}=modal("➕ إضافة موظف جديد",`
+    <div class="field"><label>الصورة الرمزية</label>
+      <div style="display:flex;gap:8px" id="avatar-pick">
+        ${avatars.map(a=>`<button type="button" onclick="pickAvatar('${a}',this)" style="width:42px;height:42px;border-radius:9px;font-size:20px;background:#f5f6f7;border:2px solid transparent;cursor:pointer">${a}</button>`).join("")}
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>الاسم الكامل *</label><input id="f-name" placeholder="د. محمد"/></div>
+      <div class="field"><label>اسم المستخدم *</label><input id="f-user" placeholder="mohamad"/></div>
+      <div class="field"><label>كلمة المرور</label><input id="f-pass" value="1234"/></div>
+      <div class="field"><label>رقم الهاتف</label><input id="f-phone" placeholder="077xxxxxxxx"/></div>
+      <div class="field"><label>راتب الساعة (د.ع)</label><input id="f-rate" type="number" value="5000"/></div>
+      <div class="field"><label>ساعات العمل اليومية</label><input id="f-hrs" type="number" value="8"/></div>
+    </div>
+    <button class="btn btn-primary btn-full btn-lg" onclick="saveEmp()">💾 حفظ الموظف</button>
+  `);
+  window._closeEmpModal=close;
+  window._onEmpDone=onDone;
+  window.selAvatar=selAvatar;
+  window.pickAvatar=(a,btn)=>{
+    window.selAvatar=a;
+    document.querySelectorAll("#avatar-pick button").forEach(b=>b.style.border="2px solid transparent");
+    btn.style.border="2px solid #1877f2";btn.style.background="#e7f3ff";
+  };
+}
+
+window.saveEmp=async function(){
+  const name=$("f-name")?.value?.trim();
+  const username=$("f-user")?.value?.trim();
+  if(!name||!username){toast("يرجى إدخال الاسم واسم المستخدم",false);return;}
+  const row={name,username,password:$("f-pass")?.value||"1234",role:"employee",
+    phone:$("f-phone")?.value,avatar:window.selAvatar||"👨",
+    hourly_rate:+($("f-rate")?.value||5000),work_hours:+($("f-hrs")?.value||8)};
+  const res=await DB.insert("users",row);
+  if(res){toast("✅ تم إضافة الموظف");window._closeEmpModal&&window._closeEmpModal();window._onEmpDone&&window._onEmpDone();}
+};
+
+// ATTENDANCE
+pages.attendance=async function(el){
+  const [users,attendance]=await Promise.all([DB.get("users"),DB.get("attendance")]);
+  const employees=users.filter(u=>u.role==="employee");
+  const mKey=new Date().toISOString().slice(0,7);
+
+  const summaryCards=employees.map(emp=>{
+    const recs=attendance.filter(a=>a.emp_id===emp.id&&a.date?.startsWith(mKey)&&a.check_in&&a.check_out);
+    const hrs=recs.reduce((s,r)=>s+(new Date(r.check_out)-new Date(r.check_in))/3600000,0);
+    const salary=Math.round(hrs*(emp.hourly_rate||5000));
+    return `<div class="card" style="flex:1;min-width:200px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <span style="font-size:22px">${emp.avatar||"👤"}</span><span style="font-weight:700">${emp.name}</span>
+      </div>
+      <div style="color:#65676b;font-size:13px;margin-bottom:4px">ساعات الشهر: <span style="color:#1877f2;font-weight:700">${hrs.toFixed(1)} س</span></div>
+      <div style="color:#65676b;font-size:13px">الراتب: <span style="color:#42b72a;font-weight:800">${fmt(salary)}</span></div>
+    </div>`;
+  }).join("");
+
+  const rows=attendance.sort((a,b)=>new Date(b.check_in||0)-new Date(a.check_in||0)).slice(0,30).map(a=>{
+    const emp=users.find(u=>u.id===a.emp_id);
+    const hrs=a.check_in&&a.check_out?(new Date(a.check_out)-new Date(a.check_in))/3600000:0;
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:8px"><span>${emp?.avatar||"👤"}</span><span style="font-weight:600">${emp?.name||"—"}</span></div></td>
+      <td style="color:#65676b">${fmtDate(a.date)}</td>
+      <td style="color:#42b72a;font-weight:700">${a.check_in?fmtTime(a.check_in):"—"}</td>
+      <td style="color:#fa3e3e;font-weight:700">${a.check_out?fmtTime(a.check_out):"—"}</td>
+      <td style="color:#1877f2;font-weight:700">${a.check_out?hrs.toFixed(2)+" س":"—"}</td>
+      <td>${renderBadge(a.check_in&&!a.check_out?"✅ حاضر":a.check_out?"🏠 منصرف":"❌",a.check_in&&!a.check_out?"#42b72a":a.check_out?"#f7a800":"#fa3e3e")}</td>
+    </tr>`;
+  }).join("");
+
+  el.innerHTML=`<div class="fade">
+    <h2 style="font-size:21px;font-weight:900">⏱ الحضور والانصراف</h2>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">${summaryCards}</div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>الموظف</th><th>التاريخ</th><th>الدخول</th><th>الخروج</th><th>الساعات</th><th>الحالة</th></tr></thead>
+        <tbody>${rows||`<tr><td colspan="6" style="text-align:center;color:#65676b;padding:24px">لا توجد سجلات</td></tr>`}</tbody>
+      </table></div>
+    </div>
+  </div>`;
+};
+
+// FINANCE
+pages.finance=async function(el){
+  const now=new Date();
+  let filterMonth=`${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2,"0")}`;
+  let activeTab="all";
+
+  const render=async()=>{
+    const [revenues,expenses]=await Promise.all([DB.get("revenues"),DB.get("expenses")]);
+    const mRevs=revenues.filter(r=>r.date?.startsWith(filterMonth));
+    const mExps=expenses.filter(e=>e.date?.startsWith(filterMonth));
+    const totalR=mRevs.reduce((s,r)=>s+r.amount,0);
+    const totalE=mExps.reduce((s,r)=>s+r.amount,0);
+
+    // Build day groups
+    const [y,m]=filterMonth.split("-").map(Number);
+    const numDays=new Date(y,m,0).getDate();
+    const days=[];
+    for(let d=1;d<=numDays;d++){
+      const dt=new Date(y,m-1,d);
+      const str=`${y}-${m.toString().padStart(2,"0")}-${d.toString().padStart(2,"0")}`;
+      days.push({str,label:`${DAYS[dt.getDay()]} ${d}`});
+    }
+
+    const dayGroups=days.map(day=>({
+      ...day,
+      revs:mRevs.filter(r=>r.date===day.str),
+      exps:mExps.filter(e=>e.date===day.str)
+    })).filter(d=>d.revs.length>0||d.exps.length>0).reverse();
+
+    const dayHTML=dayGroups.map(day=>{
+      const dayR=day.revs.reduce((s,r)=>s+r.amount,0);
+      const dayE=day.exps.reduce((s,e)=>s+e.amount,0);
+      const showR=activeTab!=="exp"&&day.revs.length>0;
+      const showE=activeTab!=="rev"&&day.exps.length>0;
+      if(!showR&&!showE)return"";
+      return `<div class="card" style="padding:0;overflow:hidden">
+        <div style="background:#f8f9fa;padding:11px 16px;border-bottom:1px solid #dde1e7;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+          <span style="font-weight:800;font-size:15px">📅 ${day.label} — ${day.str}</span>
+          <div style="display:flex;gap:12px;font-size:13px">
+            ${dayR>0?`<span style="color:#42b72a;font-weight:700">+${fmt(dayR)}</span>`:""}
+            ${dayE>0?`<span style="color:#fa3e3e;font-weight:700">−${fmt(dayE)}</span>`:""}
+            <span style="color:${dayR>=dayE?"#42b72a":"#fa3e3e"};font-weight:800">صافي: ${fmt(dayR-dayE)}</span>
+          </div>
+        </div>
+        <div style="padding:6px 16px 12px">
+          ${showR?day.revs.map(r=>`
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f0f2f5">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span style="font-size:18px">📈</span>
+                <div><div style="font-weight:600;font-size:14px">${r.notes||"وارد"}</div><div style="color:#65676b;font-size:12px">${fmtDT(r.created_at)}</div></div>
+              </div>
+              <span style="color:#42b72a;font-weight:800;font-size:15px">+${fmt(r.amount)}</span>
+            </div>`).join(""):""}
+          ${showE?day.exps.map(e=>`
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #f0f2f5">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span style="font-size:18px">📉</span>
+                <div><div style="font-weight:600;font-size:14px">${e.reason}</div>${e.notes?`<div style="color:#65676b;font-size:12px">${e.notes}</div>`:""}<div style="color:#65676b;font-size:12px">${fmtDT(e.created_at)}</div></div>
+              </div>
+              <span style="color:#fa3e3e;font-weight:800;font-size:15px">−${fmt(e.amount)}</span>
+            </div>`).join(""):""}
+        </div>
+      </div>`;
+    }).join("");
+
+    const dayOptions=days.map(d=>`<option value="${d.str}"${d.str===todayStr()?" selected":""}>${d.label} — ${d.str}</option>`).join("");
+
+    el.innerHTML=`<div class="fade">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <h2 style="font-size:21px;font-weight:900">💰 الواردات والمصاريف</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input type="month" id="month-filter" value="${filterMonth}" style="width:auto" onchange="updateMonth(this.value)"/>
+          <button class="btn btn-green" onclick="showRevModal()">📈 إضافة وارد</button>
+          <button class="btn btn-red" onclick="showExpModal()">📉 إضافة مصروف</button>
+        </div>
+      </div>
+      <div class="stat-grid">
+        ${renderStat("إجمالي الواردات",fmt(totalR),"📈","#42b72a")}
+        ${renderStat("إجمالي المصاريف",fmt(totalE),"📉","#fa3e3e")}
+        ${renderStat("الصافي",fmt(totalR-totalE),"💹",totalR>=totalE?"#42b72a":"#fa3e3e",totalR>=totalE?"ربح ✅":"خسارة ⚠")}
+      </div>
+      <div style="display:flex;gap:4px;border-bottom:2px solid #dde1e7">
+        ${[["all","الكل"],["rev","الواردات"],["exp","المصاريف"]].map(([id,lbl])=>`
+          <button onclick="finTab('${id}')" style="padding:10px 20px;font-size:14px;font-weight:700;background:transparent;color:${activeTab===id?"#1877f2":"#65676b"};border:none;border-bottom:${activeTab===id?"3px solid #1877f2":"3px solid transparent"};border-radius:0;cursor:pointer">${lbl}</button>
+        `).join("")}
+      </div>
+      ${dayHTML||`<p style="color:#65676b;text-align:center;padding:30px">لا توجد سجلات لهذا الشهر</p>`}
+    </div>`;
+
+    window._dayOptions=dayOptions;
+    window.updateMonth=(v)=>{filterMonth=v;render();};
+    window.finTab=(t)=>{activeTab=t;render();};
+    window.showRevModal=()=>showRevModalFn(dayOptions,render);
+    window.showExpModal=()=>showExpModalFn(dayOptions,render);
+  };
+  await render();
+};
+
+function showRevModalFn(dayOptions,onDone){
+  const {el,close}=modal("📈 إضافة وارد جديد",`
+    <div class="field"><label>المبلغ (دينار عراقي) *</label><input id="r-amount" type="number" placeholder="150000"/></div>
+    <div class="field"><label>📅 اليوم</label><select id="r-date">${dayOptions}</select></div>
+    <div class="field"><label>ملاحظات</label><input id="r-notes" placeholder="مبيعات الصباح..."/></div>
+    <button class="btn btn-green btn-full btn-lg" onclick="saveRev()">💾 حفظ الوارد</button>
+  `);
+  window._closeRevModal=close;window._onRevDone=onDone;
+}
+window.saveRev=async function(){
+  const amount=+($("r-amount")?.value||0);
+  if(!amount){toast("يرجى إدخال المبلغ",false);return;}
+  const res=await DB.insert("revenues",{amount,notes:$("r-notes")?.value||"",date:$("r-date")?.value||todayStr()});
+  if(res){toast("✅ تم إضافة الوارد");window._closeRevModal&&window._closeRevModal();window._onRevDone&&window._onRevDone();}
+};
+
+function showExpModalFn(dayOptions,onDone){
+  const {el,close}=modal("📉 إضافة مصروف جديد",`
+    <div class="field"><label>المبلغ (دينار عراقي) *</label><input id="e-amount" type="number" placeholder="50000"/></div>
+    <div class="field"><label>سبب المصروف *</label><input id="e-reason" placeholder="إيجار، كهرباء..."/></div>
+    <div class="field"><label>📅 اليوم</label><select id="e-date">${dayOptions}</select></div>
+    <div class="field"><label>ملاحظات</label><input id="e-notes" placeholder="تفاصيل..."/></div>
+    <button class="btn btn-red btn-full btn-lg" onclick="saveExp()">💾 حفظ المصروف</button>
+  `);
+  window._closeExpModal=close;window._onExpDone=onDone;
+}
+window.saveExp=async function(){
+  const amount=+($("e-amount")?.value||0);
+  const reason=$("e-reason")?.value?.trim();
+  if(!amount||!reason){toast("يرجى إدخال المبلغ والسبب",false);return;}
+  const res=await DB.insert("expenses",{amount,reason,notes:$("e-notes")?.value||"",date:$("e-date")?.value||todayStr()});
+  if(res){toast("✅ تم إضافة المصروف");window._closeExpModal&&window._closeExpModal();window._onExpDone&&window._onExpDone();}
+};
+
+// COMPANIES
+pages.companies=async function(el){
+  const render=async()=>{
+    const companies=await DB.get("companies");
+    el.innerHTML=`<div class="fade">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><h2 style="font-size:21px;font-weight:900">🏢 الشركات والمندوبون</h2><p style="color:#65676b;font-size:13px">${companies.length} شركة</p></div>
+        <button class="btn btn-primary" id="add-comp-btn">+ إضافة شركة</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px">
+        ${companies.map(c=>`
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;margin-bottom:12px">
+              <div style="display:flex;align-items:center;gap:10px">
+                <div style="width:42px;height:42px;border-radius:9px;background:#1877f218;display:flex;align-items:center;justify-content:center;font-size:20px">🏢</div>
+                <div style="font-weight:800;font-size:16px">${c.name}</div>
+              </div>
+              <button onclick="deleteCompany(${c.id})" style="background:#fa3e3e15;color:#fa3e3e;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:700;border:none;cursor:pointer">حذف</button>
+            </div>
+            <div style="height:1px;background:#dde1e7;margin:0 0 12px"></div>
+            <div style="display:flex;flex-direction:column;gap:7px;font-size:14px">
+              <div><span style="color:#65676b">👤 المندوب: </span><strong>${c.rep||"—"}</strong></div>
+              <div><span style="color:#65676b">📞 الهاتف: </span><strong style="color:#1877f2">${c.phone||"—"}</strong></div>
+              ${c.notes?`<div style="color:#65676b;font-size:13px">📝 ${c.notes}</div>`:""}
+            </div>
+            <div style="display:flex;gap:8px;margin-top:14px">
+              <a href="https://wa.me/964${(c.phone||"").replace(/^0/,"")}" target="_blank" class="wa-btn" style="flex:1;text-align:center">💬 واتساب</a>
+              <a href="tel:${c.phone}" style="flex:1;background:#1877f215;color:#1877f2;padding:8px 0;border-radius:8px;font-size:13px;font-weight:700;text-align:center;border:1px solid #1877f230">📞 اتصال</a>
+            </div>
+          </div>`).join("")}
+        ${companies.length===0?`<p style="color:#65676b">لا توجد شركات بعد</p>`:""}
+      </div>
+    </div>`;
+    $("add-comp-btn").onclick=()=>showAddCompModal(render);
+  };
+  await render();
+};
+window.deleteCompany=async function(id){
+  if(!confirm("حذف الشركة؟"))return;
+  await DB.delete("companies",id);toast("تم الحذف");pages.companies($("page-content"));
+};
+function showAddCompModal(onDone){
+  const {el,close}=modal("🏢 إضافة شركة جديدة",`
+    <div class="field"><label>اسم الشركة *</label><input id="c-name" placeholder="AL-ENAYAH"/></div>
+    <div class="field"><label>اسم المندوب</label><input id="c-rep" placeholder="علي حسن"/></div>
+    <div class="field"><label>رقم الهاتف</label><input id="c-phone" placeholder="077xxxxxxxx"/></div>
+    <div class="field"><label>ملاحظات</label><input id="c-notes" placeholder="اختياري..."/></div>
+    <button class="btn btn-primary btn-full btn-lg" onclick="saveComp()">💾 حفظ الشركة</button>
+  `);
+  window._closeCompModal=close;window._onCompDone=onDone;
+}
+window.saveComp=async function(){
+  const name=$("c-name")?.value?.trim();
+  if(!name){toast("يرجى إدخال اسم الشركة",false);return;}
+  const res=await DB.insert("companies",{name,rep:$("c-rep")?.value,phone:$("c-phone")?.value,notes:$("c-notes")?.value});
+  if(res){toast("✅ تم إضافة الشركة");window._closeCompModal&&window._closeCompModal();window._onCompDone&&window._onCompDone();}
+};
+
+// MEDICINES
+pages.medicines=async function(el){
+  let q="";
+  const render=async()=>{
+    const [medicines,companies]=await Promise.all([DB.get("medicines"),DB.get("companies")]);
+    const filtered=medicines.filter(m=>!q||m.trade?.toLowerCase().includes(q.toLowerCase())||m.generic?.toLowerCase().includes(q.toLowerCase()));
+    el.innerHTML=`<div class="fade">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <div><h2 style="font-size:21px;font-weight:900">💊 المواد الدوائية</h2><p style="color:#65676b;font-size:13px">${medicines.length} مادة</p></div>
+        <button class="btn btn-primary" id="add-med-btn">+ إضافة مادة</button>
+      </div>
+      <input id="med-search" placeholder="🔍 بحث..." value="${q}" oninput="medSearch(this.value)" style="font-size:15px;padding:12px 16px"/>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>الاسم التجاري</th><th>الاسم العلمي</th><th>الشركة</th><th>السعر</th><th>المندوب</th><th>واتساب</th><th></th></tr></thead>
+          <tbody>
+            ${filtered.map(m=>{
+              const comp=companies.find(c=>c.id===m.company_id);
+              return `<tr>
+                <td style="font-weight:700">${m.trade}</td>
+                <td style="color:#65676b;font-style:italic">${m.generic||"—"}</td>
+                <td>${comp?.name||"—"}</td>
+                <td style="color:#1877f2;font-weight:700">${m.price?fmt(m.price):"—"}</td>
+                <td style="color:#65676b">${comp?.rep||"—"}</td>
+                <td>${comp?.phone?`<a href="https://wa.me/964${(comp.phone||"").replace(/^0/,"")}" target="_blank" class="wa-btn">💬</a>`:""}</td>
+                <td><button onclick="deleteMed(${m.id})" style="background:#fa3e3e15;color:#fa3e3e;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:700;border:none;cursor:pointer">حذف</button></td>
+              </tr>`;
+            }).join("")||`<tr><td colspan="7" style="text-align:center;color:#65676b;padding:24px">لا توجد نتائج</td></tr>`}
+          </tbody>
+        </table></div>
+      </div>
+    </div>`;
+    $("add-med-btn").onclick=()=>showAddMedModal(companies,render);
+    window.medSearch=(v)=>{q=v;render();};
+  };
+  window.deleteMed=async(id)=>{if(!confirm("حذف المادة؟"))return;await DB.delete("medicines",id);toast("تم الحذف");render();};
+  await render();
+};
+
+function showAddMedModal(companies,onDone){
+  const opts=companies.map(c=>`<option value="${c.id}">${c.name} · ${c.rep||""}</option>`).join("");
+  const {el,close}=modal("💊 إضافة مادة دوائية",`
+    <div class="field"><label>الاسم التجاري *</label><input id="m-trade" placeholder="Panadol"/></div>
+    <div class="field"><label>الاسم العلمي</label><input id="m-generic" placeholder="Paracetamol 500mg"/></div>
+    <div class="field"><label>الشركة</label><select id="m-comp"><option value="">— اختر —</option>${opts}</select></div>
+    <div class="field"><label>السعر (دينار)</label><input id="m-price" type="number" placeholder="2500"/></div>
+    <button class="btn btn-primary btn-full btn-lg" onclick="saveMed()">💾 إضافة المادة</button>
+  `);
+  window._closeMedModal=close;window._onMedDone=onDone;
+}
+window.saveMed=async function(){
+  const trade=$("m-trade")?.value?.trim();
+  if(!trade){toast("يرجى إدخال الاسم التجاري",false);return;}
+  const res=await DB.insert("medicines",{trade,generic:$("m-generic")?.value,company_id:+$("m-comp")?.value||null,price:+$("m-price")?.value||0});
+  if(res){toast("✅ تم إضافة المادة");window._closeMedModal&&window._closeMedModal();window._onMedDone&&window._onMedDone();}
+};
+
+// PDF FILES
+pages.pdfs=async function(el){
+  const render=async()=>{
+    const [pdfs,companies]=await Promise.all([DB.get("pdf_files"),DB.get("companies")]);
+    el.innerHTML=`<div class="fade">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><h2 style="font-size:21px;font-weight:900">📄 ملفات PDF</h2><p style="color:#65676b;font-size:13px">${pdfs.length} ملف</p></div>
+        <button class="btn btn-primary" id="add-pdf-btn">+ رفع ملف PDF</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px">
+        ${pdfs.map(p=>{
+          const comp=companies.find(c=>c.id===p.company_id);
+          return `<div class="card">
+            <div style="display:flex;gap:12px;margin-bottom:12px">
+              <div style="width:46px;height:46px;background:#fff0f0;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0">📄</div>
+              <div><div style="font-weight:700;font-size:15px">${p.name}</div><div style="color:#65676b;font-size:12px;margin-top:2px">${comp?.name||"—"}</div><div style="color:#65676b;font-size:12px">${fmtDT(p.created_at)}</div></div>
+            </div>
+            ${p.notes?`<div style="color:#65676b;font-size:12px;background:#f8f9fa;padding:6px 10px;border-radius:6px;margin-bottom:10px">📝 ${p.notes}</div>`:""}
+            <div style="display:flex;gap:8px">
+              ${p.file_url?`<a href="${p.file_url}" target="_blank" style="flex:1;background:#1877f215;color:#1877f2;padding:8px 0;border-radius:8px;font-size:13px;font-weight:700;text-align:center;border:1px solid #1877f230">👁 عرض</a>`:""}
+              <button onclick="deletePdf(${p.id})" style="background:#fa3e3e15;color:#fa3e3e;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:700;border:none;cursor:pointer">🗑</button>
+            </div>
+          </div>`;
+        }).join("")}
+        ${pdfs.length===0?`<p style="color:#65676b">لا توجد ملفات بعد</p>`:""}
+      </div>
+    </div>`;
+    $("add-pdf-btn").onclick=()=>showAddPdfModal(companies,render);
+  };
+  window.deletePdf=async(id)=>{if(!confirm("حذف الملف؟"))return;await DB.delete("pdf_files",id);toast("تم الحذف");render();};
+  await render();
+};
+
+function showAddPdfModal(companies,onDone){
+  const opts=companies.map(c=>`<option value="${c.id}">${c.name}</option>`).join("");
+  const {close}=modal("📄 إضافة ملف PDF",`
+    <div class="field"><label>اسم الملف / الوصف *</label><input id="p-name" placeholder="كتالوج 2025"/></div>
+    <div class="field"><label>الشركة</label><select id="p-comp"><option value="">— اختر —</option>${opts}</select></div>
+    <div class="field"><label>ملاحظات</label><input id="p-notes" placeholder="اختياري..."/></div>
+    <div class="field"><label>رابط الملف (URL)</label><input id="p-url" placeholder="https://..."/></div>
+    <div style="background:#f0f7ff;border:1px solid #c5ddf9;border-radius:10px;padding:10px 14px;font-size:13px;color:#1877f2">
+      💡 ارفع الملف في <strong>Supabase Storage</strong> وانسخ الرابط هنا
+    </div>
+    <button class="btn btn-primary btn-full btn-lg" onclick="savePdf()">💾 حفظ</button>
+  `);
+  window._closePdfModal=close;window._onPdfDone=onDone;
+}
+window.savePdf=async function(){
+  const name=$("p-name")?.value?.trim();
+  if(!name){toast("يرجى إدخال اسم الملف",false);return;}
+  const res=await DB.insert("pdf_files",{name,company_id:+$("p-comp")?.value||null,notes:$("p-notes")?.value,file_url:$("p-url")?.value});
+  if(res){toast("✅ تم الحفظ");window._closePdfModal&&window._closePdfModal();window._onPdfDone&&window._onPdfDone();}
+};
+
+// CHECKIN (Employee)
+pages.checkin=async function(el){
+  const [attendanceAll,pharmacies]=await Promise.all([
+    DB.find("attendance","emp_id",currentUser.id),
+    DB.get("pharmacies")
+  ]);
+  const pharmacy=pharmacies[0];
+  const todayRec=attendanceAll.find(a=>a.date===todayStr());
+  const isIn=todayRec?.check_in&&!todayRec?.check_out;
+  const myRecs=attendanceAll.sort((a,b)=>new Date(b.check_in||0)-new Date(a.check_in||0)).slice(0,10);
+
+  el.innerHTML=`<div class="fade" style="max-width:480px;margin:0 auto">
+    <h2 style="font-size:21px;font-weight:900">📍 تسجيل الحضور</h2>
+    <div class="card" style="text-align:center;padding:28px">
+      <div style="width:90px;height:90px;border-radius:50%;background:${isIn?"#f0fff4":"#fff5f5"};border:3px solid ${isIn?"#42b72a":"#fa3e3e"};display:flex;align-items:center;justify-content:center;font-size:40px;margin:0 auto 14px">${isIn?"🟢":"🔴"}</div>
+      <div style="font-size:19px;font-weight:800;margin-bottom:4px">${currentUser.name}</div>
+      <div style="color:#65676b;margin-bottom:12px">${isIn?"أنت حاضر الآن ✅":"خارج وقت الدوام"}</div>
+      ${todayRec?.check_in?`<div style="background:#f8f9fa;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13px">
+        <div style="color:#42b72a">🕐 دخول: ${fmtDT(todayRec.check_in)}</div>
+        ${todayRec.check_out?`<div style="color:#fa3e3e;margin-top:4px">🕐 خروج: ${fmtDT(todayRec.check_out)}</div>`:""}
+      </div>`:""}
+      <div style="display:flex;gap:12px;justify-content:center">
+        <button id="btn-checkin" class="btn btn-green" style="min-width:130px" ${isIn?"disabled":""} onclick="doCheckIn()">✅ تسجيل دخول</button>
+        <button id="btn-checkout" class="btn btn-red" style="min-width:130px" ${!isIn?"disabled":""} onclick="doCheckOut()">🚪 تسجيل خروج</button>
+      </div>
+      <div id="checkin-status" style="margin-top:14px"></div>
+    </div>
+    <div class="card">
+      <h3 style="font-weight:700;font-size:16px;margin-bottom:12px">📋 آخر السجلات</h3>
+      ${myRecs.map(r=>{
+        const hrs=r.check_in&&r.check_out?((new Date(r.check_out)-new Date(r.check_in))/3600000).toFixed(2):null;
+        return `<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f0f2f5;font-size:13px">
+          <span style="color:#65676b">${fmtDate(r.date)}</span>
+          <span style="color:#42b72a;font-weight:700">${r.check_in?fmtTime(r.check_in):"—"}</span>
+          <span style="color:#fa3e3e;font-weight:700">${r.check_out?fmtTime(r.check_out):"لم يخرج"}</span>
+          <span style="color:#1877f2;font-weight:800">${hrs?hrs+"س":"—"}</span>
+        </div>`;
+      }).join("")}
+      ${myRecs.length===0?`<p style="color:#65676b;font-size:13px">لا توجد سجلات</p>`:""}
+    </div>
+  </div>`;
+
+  const setStatus=(msg,type)=>{
+    const colors={ok:{bg:"#f0fff4",border:"#b7efc5",color:"#42b72a"},error:{bg:"#fff5f5",border:"#ffc0c0",color:"#fa3e3e"},warn:{bg:"#fffbf0",border:"#fde8a0",color:"#f7a800"}};
+    $("checkin-status").innerHTML=`<div style="padding:11px 14px;border-radius:10px;border:1px solid ${colors[type].border};background:${colors[type].bg};color:${colors[type].color};font-weight:600;font-size:14px">${msg}</div>`;
+  };
+
+  const getPos=()=>new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(res,rej,{enableHighAccuracy:true,timeout:8000}));
+
+  window.doCheckIn=async()=>{
+    $("btn-checkin").disabled=true;$("btn-checkin").textContent="⏳";
+    try{
+      const pos=await getPos();
+      const {latitude:lat,longitude:lng}=pos.coords;
+      if(pharmacy){const dist=calcDist(lat,lng,pharmacy.lat,pharmacy.lng);if(dist>pharmacy.radius){setStatus(`❌ أنت على بُعد ${Math.round(dist)}م. النطاق: ${pharmacy.radius}م`,"error");$("btn-checkin").disabled=false;$("btn-checkin").textContent="✅ تسجيل دخول";return;}}
+      const existing=await DB.find("attendance","emp_id",currentUser.id);
+      if(existing.find(a=>a.date===todayStr())){setStatus("⚠ سجلت دخولك اليوم مسبقاً","warn");$("btn-checkin").disabled=false;$("btn-checkin").textContent="✅ تسجيل دخول";return;}
+      const res=await DB.insert("attendance",{emp_id:currentUser.id,date:todayStr(),check_in:nowISO(),check_out:null});
+      if(res){toast("✅ تم تسجيل الدخول");pages.checkin($("page-content"));}
+    }catch(e){setStatus("❌ تعذر تحديد موقعك. فعّل GPS","error");$("btn-checkin").disabled=false;$("btn-checkin").textContent="✅ تسجيل دخول";}
+  };
+
+  window.doCheckOut=async()=>{
+    $("btn-checkout").disabled=true;$("btn-checkout").textContent="⏳";
+    try{
+      const pos=await getPos();
+      const {latitude:lat,longitude:lng}=pos.coords;
+      if(pharmacy){const dist=calcDist(lat,lng,pharmacy.lat,pharmacy.lng);if(dist>pharmacy.radius){setStatus(`❌ أنت على بُعد ${Math.round(dist)}م`,"error");$("btn-checkout").disabled=false;$("btn-checkout").textContent="🚪 تسجيل خروج";return;}}
+      if(!todayRec||todayRec.check_out){setStatus("⚠ لم تسجل دخولك بعد","warn");$("btn-checkout").disabled=false;$("btn-checkout").textContent="🚪 تسجيل خروج";return;}
+      const res=await DB.update("attendance",todayRec.id,{check_out:nowISO()});
+      if(res){toast("🏠 تم تسجيل الخروج");pages.checkin($("page-content"));}
+    }catch(e){setStatus("❌ تعذر تحديد موقعك. فعّل GPS","error");$("btn-checkout").disabled=false;$("btn-checkout").textContent="🚪 تسجيل خروج";}
+  };
+};
+
+// MY SALARY
+pages.mysalary=async function(el){
+  const now=new Date();
+  let filterMonth=`${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2,"0")}`;
+  const render=async()=>{
+    const recs=(await DB.find("attendance","emp_id",currentUser.id)).filter(a=>a.date?.startsWith(filterMonth)&&a.check_in&&a.check_out);
+    const totalHrs=recs.reduce((s,r)=>s+(new Date(r.check_out)-new Date(r.check_in))/3600000,0);
+    const salary=Math.round(totalHrs*(currentUser.hourly_rate||5000));
+    el.innerHTML=`<div class="fade" style="max-width:500px;margin:0 auto">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2 style="font-size:21px;font-weight:900">💵 راتبي وساعاتي</h2>
+        <input type="month" value="${filterMonth}" onchange="updateSalaryMonth(this.value)" style="width:auto"/>
+      </div>
+      <div class="stat-grid">
+        ${renderStat("راتب الساعة",fmt(currentUser.hourly_rate||5000),"⏱","#1877f2")}
+        ${renderStat("ساعات الشهر",totalHrs.toFixed(1)+" س","📅","#f7a800")}
+        ${renderStat("الراتب المتوقع",fmt(salary),"💰","#42b72a")}
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div style="background:#f8f9fa;padding:12px 16px;border-bottom:1px solid #dde1e7;font-weight:700;font-size:15px">تفاصيل أيام العمل</div>
+        ${recs.sort((a,b)=>new Date(b.check_in)-new Date(a.check_in)).map(r=>{
+          const hrs=(new Date(r.check_out)-new Date(r.check_in))/3600000;
+          return `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #f0f2f5">
+            <div><div style="font-weight:600;font-size:14px">${fmtDate(r.date)}</div><div style="color:#65676b;font-size:12px;margin-top:2px">دخول ${fmtTime(r.check_in)} ← خروج ${fmtTime(r.check_out)}</div></div>
+            <div style="text-align:left"><div style="color:#1877f2;font-weight:700">${hrs.toFixed(2)} ساعة</div><div style="color:#42b72a;font-weight:800;font-size:15px">${fmt(Math.round(hrs*(currentUser.hourly_rate||5000)))}</div></div>
+          </div>`;
+        }).join("")||`<p style="color:#65676b;font-size:13px;padding:20px;text-align:center">لا توجد سجلات</p>`}
+      </div>
+    </div>`;
+    window.updateSalaryMonth=(v)=>{filterMonth=v;render();};
+  };
+  await render();
+};
+
+// SEARCH
+pages.search=async function(el){
+  const [medicines,companies]=await Promise.all([DB.get("medicines"),DB.get("companies")]);
+  let q="";
+  const render=()=>{
+    const filtered=q.length>1?medicines.filter(m=>
+      m.trade?.toLowerCase().includes(q.toLowerCase())||
+      m.generic?.toLowerCase().includes(q.toLowerCase())||
+      companies.find(c=>c.id===m.company_id)?.name?.toLowerCase().includes(q.toLowerCase())
+    ):[];
+    el.innerHTML=`<div class="fade" style="max-width:580px;margin:0 auto">
+      <h2 style="font-size:21px;font-weight:900">🔍 البحث عن المواد</h2>
+      <input id="srch" placeholder="ابحث بالاسم التجاري، العلمي، أو الشركة..." value="${q}" oninput="doSearch(this.value)" style="font-size:15px;padding:13px 16px" autofocus/>
+      ${q.length>1&&filtered.length===0?`<p style="color:#65676b;text-align:center;padding:20px">لا توجد نتائج لـ "${q}"</p>`:""}
+      <div style="display:flex;flex-direction:column;gap:10px">
+        ${filtered.map(m=>{
+          const comp=companies.find(c=>c.id===m.company_id);
+          return `<div class="card fade">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+              <div>
+                <div style="font-weight:800;font-size:18px">${m.trade}</div>
+                <div style="color:#65676b;font-size:14px;font-style:italic;margin-top:2px">${m.generic||"—"}</div>
+                <div style="display:flex;gap:14px;margin-top:10px;font-size:14px;flex-wrap:wrap">
+                  <span>🏢 <strong>${comp?.name||"—"}</strong></span>
+                  <span>👤 <strong>${comp?.rep||"—"}</strong></span>
+                  ${m.price>0?`<span style="color:#1877f2;font-weight:800">${fmt(m.price)}</span>`:""}
+                </div>
+                ${comp?.phone?`<div style="margin-top:8px;color:#65676b;font-size:13px">📞 <a href="tel:${comp.phone}" style="color:#1877f2;font-weight:700">${comp.phone}</a></div>`:""}
+              </div>
+              ${comp?.phone?`<a href="https://wa.me/964${(comp.phone||"").replace(/^0/,"")}" target="_blank" style="display:flex;flex-direction:column;align-items:center;gap:4px;background:#f0fff4;border:1.5px solid #b7efc5;color:#25d366;padding:10px 16px;border-radius:12px;font-weight:700;font-size:13px;flex-shrink:0"><span style="font-size:22px">💬</span>واتساب</a>`:""}
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+      ${q.length===0?`<div style="text-align:center;color:#65676b;padding-top:40px"><div style="font-size:56px;margin-bottom:12px">🔍</div><p style="font-weight:600">ابدأ الكتابة للبحث</p><p style="font-size:13px;margin-top:4px">${medicines.length} مادة دوائية متاحة</p></div>`:""}
+    </div>`;
+    window.doSearch=(v)=>{q=v;render();};
+  };
+  render();
+};
+
+// ── Login ──
+function renderLogin(){
+  document.getElementById("app").innerHTML=`
+    <style>
+      #login-wrap{min-height:100vh;background:linear-gradient(160deg,#1877f2 0%,#0d5dbf 100%);display:flex;align-items:center;justify-content:center;padding:16px}
+      #login-box{width:100%;max-width:380px;background:#fff;border-radius:20px;padding:32px 24px;box-shadow:0 12px 48px #0004}
+    </style>
+    <div id="login-wrap">
+      <div id="login-box">
+        <div style="text-align:center;margin-bottom:24px">
+          <div style="font-size:52px;margin-bottom:8px">💊</div>
+          <h1 style="font-size:26px;font-weight:900;color:#1877f2;margin-bottom:4px">PharmaSys</h1>
+          <p style="color:#65676b;font-size:13px">نظام إدارة الصيدلية المتكامل</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="field"><label>اسم المستخدم</label><input id="l-user" placeholder="owner أو ahmed" autocomplete="username"/></div>
+          <div class="field"><label>كلمة المرور</label><input id="l-pass" type="password" placeholder="••••" autocomplete="current-password"/></div>
+          <div id="l-err" style="display:none;background:#fff0f0;border:1px solid #ffc0c0;border-radius:8px;padding:10px 14px;color:#fa3e3e;font-size:13px"></div>
+          <button class="btn btn-primary btn-full btn-lg" id="l-btn" onclick="doLogin()">تسجيل الدخول</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin:18px 0 12px">
+          <div style="flex:1;height:1px;background:#dde1e7"></div>
+          <span style="color:#65676b;font-size:12px">دخول سريع</span>
+          <div style="flex:1;height:1px;background:#dde1e7"></div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button onclick="quickFill('owner','1234')" style="flex:1;background:#e7f3ff;border:1.5px solid #1877f233;border-radius:10px;padding:12px 8px;text-align:center;cursor:pointer">
+            <div style="font-size:22px;margin-bottom:4px">👑</div>
+            <div style="font-size:12px;font-weight:700;color:#1877f2">owner</div>
+            <div style="font-size:11px;color:#65676b">صاحب الصيدلية</div>
+          </button>
+          <button onclick="quickFill('ahmed','1234')" style="flex:1;background:#e7f3ff;border:1.5px solid #1877f233;border-radius:10px;padding:12px 8px;text-align:center;cursor:pointer">
+            <div style="font-size:22px;margin-bottom:4px">👨</div>
+            <div style="font-size:12px;font-weight:700;color:#1877f2">ahmed</div>
+            <div style="font-size:11px;color:#65676b">موظف</div>
+          </button>
+        </div>
+        <p style="text-align:center;color:#b0b3b8;font-size:11px;margin-top:14px">كلمة المرور للجميع: 1234</p>
+      </div>
+    </div>`;
+
+  $("l-pass").addEventListener("keydown",e=>e.key==="Enter"&&doLogin());
+}
+
+window.quickFill=(u,p)=>{$("l-user").value=u;$("l-pass").value=p;$("l-err").style.display="none";};
+
+window.doLogin=async function(){
+  const u=$("l-user")?.value?.trim();
+  const p=$("l-pass")?.value?.trim();
+  const errEl=$("l-err");const btn=$("l-btn");
+  if(!u||!p){errEl.textContent="يرجى إدخال البيانات";errEl.style.display="block";return;}
+  btn.textContent="⏳ جاري...";btn.disabled=true;
+  const {data,error}=await sb.from("users").select("*").eq("username",u).eq("password",p).limit(1);
+  if(error||!data||data.length===0){
+    errEl.textContent="اسم المستخدم أو كلمة المرور غير صحيحة";errEl.style.display="block";
+    btn.textContent="تسجيل الدخول";btn.disabled=false;return;
+  }
+  currentUser=data[0];
+  currentUser.hourly_rate=currentUser.hourly_rate||5000;
+  renderShell();
+};
+
+// ── Boot ──
+renderLogin();
+</script>
+</body>
+</html>
